@@ -1,0 +1,37 @@
+version: '3.8'
+
+services:
+  redis:
+    image: redis:7.2-alpine
+    container_name: auctibid-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --appendonly yes
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: auctibid-qdrant
+    ports:
+      - "6333:6333"
+      - "6334:6334"
+  jarvis-worker:
+    image: python:3.11-slim
+    container_name: auctibid-jarvis-worker
+    working_dir: /app
+    volumes:
+      - .:/app
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - QDRANT_URL=http://qdrant:6333
+    command: >
+      sh -c "pip install -r requirements.txt && python workers/agent_consumer.py"
+    depends_on:
+      - redis
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  qdrant_data:
